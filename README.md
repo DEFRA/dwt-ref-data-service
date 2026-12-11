@@ -1,6 +1,6 @@
 # dwt-ref-data-service
 
-Core delivery platform Node.js Backend Template.
+Fetches and stores permit data from permit agency sources.
 
 - [Requirements](#requirements)
   - [Node.js](#nodejs)
