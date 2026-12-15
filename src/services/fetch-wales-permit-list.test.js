@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import {
+  fakeWalesPermit,
+  fakeWalesPermits
+} from '#/mock-wales-permit-api/fake-permits.js'
+
 vi.mock('#/config.js', () => ({
   config: {
     get: vi.fn(() => ({
       baseUrl: 'https://wales-api.example.com',
-      permitListPath: '/permits'
+      permitListPath: '/permit'
     }))
   }
 }))
@@ -20,61 +25,25 @@ const { fetchWalesPermitList, walesWastePermitSchema } =
 const { createLogger } = await import('#/common/helpers/logging/logger.js')
 const logger = createLogger.mock.results[0].value
 
-const address = {
-  addressLine1: '1 Example Street',
-  addressLine2: 'Example Area',
-  addressLine3: 'Example County',
-  town: 'Cardiff',
-  county: 'South Glamorgan',
-  postcode: 'CF10 1AA'
-}
-
-const permit = {
-  permitNumber: 'PERMIT-001',
-  issuedDate: '2024-01-01',
-  permitStatus: 'Active',
-  operationalStatus: 'Operational',
-  operator: {
-    name: 'Example Waste Operator',
-    type: 'Limited Company',
-    email: 'operator@example.com',
-    telephone: '029 1234 5678',
-    address
-  },
-  siteName: 'Example Site',
-  siteAddress: address,
-  permitType: 'Standard Rules',
-  permitCategory: 'Waste',
-  permitRegime: 'Environmental Permitting Regulations',
-  permitLimit: 1000,
-  permitLimitUnits: 'tonnes',
-  authoritySource: 'Natural Resources Wales',
-  wasteActivities: [
-    {
-      activityCode: 'ACT-01',
-      activityDescription: 'Storage of waste',
-      EWCCodes: ['01 01 01', '01 01 02']
-    }
-  ]
-}
-
 describe('fetchWalesPermitList', () => {
   beforeEach(() => {
     globalThis.fetchMock.resetMocks()
   })
 
   it('requests the configured endpoint, validates and logs the permits', async () => {
-    globalThis.fetchMock.mockResponseOnce(JSON.stringify([permit]))
+    globalThis.fetchMock.mockResponseOnce(JSON.stringify(fakeWalesPermits))
 
     const result = await fetchWalesPermitList()
 
     expect(globalThis.fetchMock).toHaveBeenCalledWith(
-      'https://wales-api.example.com/permits'
+      'https://wales-api.example.com/permit'
     )
-    expect(walesWastePermitSchema.validate(permit).error).toBeUndefined()
-    expect(result).toStrictEqual([permit])
+    expect(
+      walesWastePermitSchema.validate(fakeWalesPermit).error
+    ).toBeUndefined()
+    expect(result).toStrictEqual(fakeWalesPermits)
     expect(logger.info).toHaveBeenCalledWith(
-      { permits: [permit] },
+      { permits: fakeWalesPermits },
       'Fetched Wales permit list'
     )
   })
@@ -89,7 +58,7 @@ describe('fetchWalesPermitList', () => {
   })
 
   it('throws when the response does not match the schema', async () => {
-    const invalidPermit = { ...permit }
+    const invalidPermit = { ...fakeWalesPermit }
     delete invalidPermit.permitNumber
     globalThis.fetchMock.mockResponseOnce(JSON.stringify([invalidPermit]))
 

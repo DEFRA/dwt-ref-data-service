@@ -37,3 +37,16 @@ ENV PORT=${PORT}
 EXPOSE ${PORT}
 
 CMD [ "node", "src" ]
+
+FROM defradigital/node:${PARENT_VERSION} AS mock-wales-permit-api
+ARG PARENT_VERSION
+LABEL uk.gov.defra.ffc.parent-image=defradigital/node:${PARENT_VERSION}
+
+COPY --chown=node:node package*.json ./
+COPY --chown=node:node ./src/mock-wales-permit-api ./src/mock-wales-permit-api
+
+ARG PORT=3002
+ENV PORT=${PORT}
+EXPOSE ${PORT}
+
+CMD [ "node", "src/mock-wales-permit-api" ]

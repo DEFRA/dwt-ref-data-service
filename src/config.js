@@ -131,13 +131,13 @@ export const config = convict({
     baseUrl: {
       doc: 'Base URL for the Welsh waste permit API',
       format: String,
-      default: 'https://placeholder.example.com',
+      default: 'http://mockWalesPermitAPI:3002',
       env: 'WALES_API_BASE_URL'
     },
     permitListPath: {
       doc: 'Path for the Welsh waste permit list endpoint',
       format: String,
-      default: '/permits',
+      default: '/permit',
       env: 'WALES_API_PERMIT_LIST_PATH'
     }
   }
