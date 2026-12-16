@@ -133,6 +133,6 @@ export async function fetchWalesPermitList() {
     throw new Error(error.message)
   }
 
-  logger.info(`Fetched ${fakeWalesPermits.length} Wales permit(s)`)
+  logger.info(`Fetched ${value.length} Wales permit(s)`)
   return value
 }
