@@ -46,4 +46,13 @@ describe('GET /permit/{permitId}', () => {
     expect(response.code).toHaveBeenCalledWith(204)
     expect(result).toBe(response)
   })
+
+  it('validates the permitId parameter is provided', () => {
+    expect(
+      permit.options.validate.params.validate({ permitId: 'PERMIT-001' }).error
+    ).toBeUndefined()
+    expect(
+      permit.options.validate.params.validate({}).error?.message
+    ).toContain('"permitId" is required')
+  })
 })

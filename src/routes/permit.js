@@ -1,3 +1,5 @@
+import Joi from 'joi'
+
 import { createLogger } from '#/common/helpers/logging/logger.js'
 import { fetchWalesPermitList } from '#/services/fetch-wales-permit-list.js'
 import { statusCodes } from '../common/helpers/constants'
@@ -7,6 +9,13 @@ const logger = createLogger()
 export const permit = {
   method: 'GET',
   path: '/permit/{permitId}',
+  options: {
+    validate: {
+      params: Joi.object({
+        permitId: Joi.string().required()
+      })
+    }
+  },
   handler: async (request, h) => {
     const { permitId } = request.params
 
