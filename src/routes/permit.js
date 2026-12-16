@@ -2,7 +2,7 @@ import Joi from 'joi'
 
 import { createLogger } from '#/common/helpers/logging/logger.js'
 import { fetchWalesPermitList } from '#/services/fetch-wales-permit-list.js'
-import { statusCodes } from '../common/helpers/constants'
+import { statusCodes } from '../common/helpers/constants.js'
 
 const logger = createLogger()
 

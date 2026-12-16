@@ -2,7 +2,7 @@ import Joi from 'joi'
 
 import { config } from '#/config.js'
 import { createLogger } from '#/common/helpers/logging/logger.js'
-import { fakeWalesPermits } from '../mock-wales-permit-api/fake-permits'
+import { fakeWalesPermits } from '../mock-wales-permit-api/fake-permits.js'
 
 const logger = createLogger()
 const { baseUrl, permitListPath } = config.get('walesApi')
