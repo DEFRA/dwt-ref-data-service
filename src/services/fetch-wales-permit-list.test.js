@@ -44,8 +44,7 @@ describe('fetchWalesPermitList', () => {
     ).toBeUndefined()
     expect(result).toStrictEqual(fakeWalesPermits)
     expect(logger.info).toHaveBeenCalledWith(
-      { permits: fakeWalesPermits },
-      'Fetched Wales permit list'
+      `Fetched ${fakeWalesPermits.length} Wales permit(s)`
     )
   })
 
@@ -77,8 +76,7 @@ describe('fetchWalesPermitList', () => {
     expect(globalThis.fetchMock).not.toHaveBeenCalled()
     expect(result).toStrictEqual(fakeWalesPermits)
     expect(logger.info).toHaveBeenCalledWith(
-      { permits: fakeWalesPermits },
-      'Fetched Wales permit list (internal fake)'
+      `Fetched ${fakeWalesPermits.length} Wales permit(s)`
     )
   })
 })

@@ -110,10 +110,7 @@ export const walesPermitListSchema = Joi.array()
 export async function fetchWalesPermitList() {
   // In dev environment, return fake data without making an external request
   if (config.get('cdpEnvironment') === 'dev') {
-    logger.info(
-      { permits: fakeWalesPermits },
-      'Fetched Wales permit list (internal fake)'
-    )
+    logger.info(`Fetched ${fakeWalesPermits.length} Wales permit(s)`)
     return fakeWalesPermits
   }
 
@@ -134,7 +131,6 @@ export async function fetchWalesPermitList() {
     throw error
   }
 
-  logger.info({ permits: value }, 'Fetched Wales permit list')
-
+  logger.info(`Fetched ${fakeWalesPermits.length} Wales permit(s)`)
   return value
 }
