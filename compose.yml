@@ -40,10 +40,13 @@ services:
   ################################################################################
 
   mock-wales-permit-api:
-    image: dwt-ref-data-service-mock-wales-permit-api:latest
+    image: dwt-ref-data-service:development
     build:
       context: .
-      target: mock-wales-permit-api
+      target: development
+    command: ['node', 'src/mock-wales-permit-api']
+    environment:
+      PORT: 3002
     ports:
       - '3002:3002'
     networks:
@@ -52,6 +55,7 @@ services:
   ################################################################################
 
   dwt-ref-data-service:
+    image: dwt-ref-data-service:development
     build:
       context: .
       target: development
