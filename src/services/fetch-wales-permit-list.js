@@ -130,7 +130,7 @@ export async function fetchWalesPermitList() {
   })
 
   if (error) {
-    throw error
+    throw new Error(error.message)
   }
 
   logger.info(`Fetched ${fakeWalesPermits.length} Wales permit(s)`)

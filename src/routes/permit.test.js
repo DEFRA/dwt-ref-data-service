@@ -21,10 +21,12 @@ describe('GET /permit/{permitId}', () => {
     vi.clearAllMocks()
   })
 
-  it('logs the permit id, fetches the permit list and returns it', async () => {
+  it('logs the permit id, fetches the permit list and returns 204 No Content', async () => {
     const permits = [{ permitNumber: 'PERMIT-001' }]
     fetchWalesPermitList.mockResolvedValue(permits)
-    const h = { response: vi.fn((value) => value) }
+    const response = { code: vi.fn() }
+    response.code.mockReturnValue(response)
+    const h = { response: vi.fn(() => response) }
 
     const result = await permit.handler(
       {
@@ -40,7 +42,8 @@ describe('GET /permit/{permitId}', () => {
       'Fetching permit PERMIT-001'
     )
     expect(fetchWalesPermitList).toHaveBeenCalledOnce()
-    expect(h.response).toHaveBeenCalledWith(permits)
-    expect(result).toBe(permits)
+    expect(h.response).toHaveBeenCalledWith()
+    expect(response.code).toHaveBeenCalledWith(204)
+    expect(result).toBe(response)
   })
 })

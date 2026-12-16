@@ -1,5 +1,6 @@
 import { createLogger } from '#/common/helpers/logging/logger.js'
 import { fetchWalesPermitList } from '#/services/fetch-wales-permit-list.js'
+import { statusCodes } from '../common/helpers/constants'
 
 const logger = createLogger()
 
@@ -11,8 +12,10 @@ export const permit = {
 
     logger.info({ permitId }, `Fetching permit ${permitId}`)
 
-    const permits = await fetchWalesPermitList()
+    await fetchWalesPermitList()
 
-    return h.response(permits)
+    // Currently returns no data as permit internal format, permit storage, and endpoint auth are not implemented
+    // TODO: return the given permit from mongo collection
+    return h.response().code(statusCodes.NO_CONTENT)
   }
 }
