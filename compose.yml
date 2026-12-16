@@ -39,7 +39,7 @@ services:
 
   ################################################################################
 
-  mockWalesPermitAPI:
+  mock-wales-permit-api:
     image: dwt-ref-data-service-mock-wales-permit-api:latest
     build:
       context: .
@@ -60,13 +60,13 @@ services:
     links:
       - 'floci:floci'
       - 'mongodb:mongodb'
-      - 'mockWalesPermitAPI:mockWalesPermitAPI'
+      - 'mock-wales-permit-api:mock-wales-permit-api'
     depends_on:
       floci:
         condition: service_healthy
       mongodb:
         condition: service_started
-      mockWalesPermitAPI:
+      mock-wales-permit-api:
         condition: service_started
     env_file:
       - 'compose/aws.env'
@@ -74,7 +74,7 @@ services:
       PORT: 3001
       NODE_ENV: development
       MONGO_URI: mongodb://mongodb:27017/
-      WALES_API_BASE_URL: http://mockWalesPermitAPI:3002
+      WALES_API_BASE_URL: http://mock-wales-permit-api:3002
     networks:
       - cdp-tenant
     volumes:
