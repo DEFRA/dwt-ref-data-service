@@ -114,7 +114,9 @@ export async function fetchWalesPermitList() {
     return fakeWalesPermits
   }
 
-  const response = await fetch(`${baseUrl}${permitListPath}`)
+  const response = await fetch(`${baseUrl}${permitListPath}`, {
+    signal: AbortSignal.timeout(10_000)
+  })
 
   if (!response.ok) {
     throw new Error(

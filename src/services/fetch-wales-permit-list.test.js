@@ -37,7 +37,8 @@ describe('fetchWalesPermitList', () => {
     const result = await fetchWalesPermitList()
 
     expect(globalThis.fetchMock).toHaveBeenCalledWith(
-      'https://wales-api.example.com/permit'
+      'https://wales-api.example.com/permit',
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
     )
     expect(
       walesWastePermitSchema.validate(fakeWalesPermit).error
@@ -78,5 +79,38 @@ describe('fetchWalesPermitList', () => {
     expect(logger.info).toHaveBeenCalledWith(
       `Fetched ${fakeWalesPermits.length} Wales permit(s)`
     )
+  })
+
+  it('times out if the fetch request takes more than 10s', async () => {
+    vi.useFakeTimers()
+    const abortController = new AbortController()
+    const timeoutSpy = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation((ms) => {
+        setTimeout(() => abortController.abort(), ms)
+        return abortController.signal
+      })
+    globalThis.fetchMock.mockImplementationOnce((url, options) => {
+      return new Promise((resolve, reject) =>
+        options?.signal?.addEventListener('abort', () =>
+          reject(new DOMException('The operation was aborted', 'AbortError'))
+        )
+      )
+    })
+
+    const promise = fetchWalesPermitList()
+    const expectation = expect(promise).rejects.toThrow(
+      'The operation was aborted'
+    )
+
+    await vi.advanceTimersByTimeAsync(10_000)
+    await vi.advanceTimersByTimeAsync(1)
+
+    await expectation
+    expect(timeoutSpy).toHaveBeenCalledWith(10_000)
+    expect(logger.info).not.toHaveBeenCalled()
+
+    timeoutSpy.mockRestore()
+    vi.useRealTimers()
   })
 })
