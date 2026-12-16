@@ -23,6 +23,7 @@ vi.mock('#/common/helpers/logging/logger.js', () => ({
 const { fetchWalesPermitList, walesWastePermitSchema } =
   await import('./fetch-wales-permit-list.js')
 const { createLogger } = await import('#/common/helpers/logging/logger.js')
+const { config } = await import('#/config.js')
 const logger = createLogger.mock.results[0].value
 
 describe('fetchWalesPermitList', () => {
@@ -66,5 +67,18 @@ describe('fetchWalesPermitList', () => {
       '"[0].permitNumber" is required'
     )
     expect(logger.info).not.toHaveBeenCalled()
+  })
+
+  it('returns fake data in the dev environment', async () => {
+    vi.mocked(config.get).mockReturnValueOnce('dev')
+
+    const result = await fetchWalesPermitList()
+
+    expect(globalThis.fetchMock).not.toHaveBeenCalled()
+    expect(result).toStrictEqual(fakeWalesPermits)
+    expect(logger.info).toHaveBeenCalledWith(
+      { permits: fakeWalesPermits },
+      'Fetched Wales permit list (internal fake)'
+    )
   })
 })

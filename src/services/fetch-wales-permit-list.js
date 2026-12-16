@@ -2,6 +2,7 @@ import Joi from 'joi'
 
 import { config } from '#/config.js'
 import { createLogger } from '#/common/helpers/logging/logger.js'
+import { fakeWalesPermits } from '../mock-wales-permit-api/fake-permits'
 
 const logger = createLogger()
 const { baseUrl, permitListPath } = config.get('walesApi')
@@ -107,6 +108,15 @@ export const walesPermitListSchema = Joi.array()
  * @returns {Promise<WalesWastePermit[]>} The validated Welsh waste permits
  */
 export async function fetchWalesPermitList() {
+  // In dev environment, return fake data without making an external request
+  if (config.get('cdpEnvironment') === 'dev') {
+    logger.info(
+      { permits: fakeWalesPermits },
+      'Fetched Wales permit list (internal fake)'
+    )
+    return fakeWalesPermits
+  }
+
   const response = await fetch(`${baseUrl}${permitListPath}`)
 
   if (!response.ok) {
