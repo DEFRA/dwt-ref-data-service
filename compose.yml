@@ -39,7 +39,23 @@ services:
 
   ################################################################################
 
+  mock-wales-permit-api:
+    image: dwt-ref-data-service:development
+    build:
+      context: .
+      target: development
+    command: ['node', 'src/mock-wales-permit-api']
+    environment:
+      PORT: 3002
+    ports:
+      - '3002:3002'
+    networks:
+      - cdp-tenant
+
+  ################################################################################
+
   dwt-ref-data-service:
+    image: dwt-ref-data-service:development
     build:
       context: .
       target: development
@@ -48,10 +64,13 @@ services:
     links:
       - 'floci:floci'
       - 'mongodb:mongodb'
+      - 'mock-wales-permit-api:mock-wales-permit-api'
     depends_on:
       floci:
         condition: service_healthy
       mongodb:
+        condition: service_started
+      mock-wales-permit-api:
         condition: service_started
     env_file:
       - 'compose/aws.env'
@@ -59,13 +78,14 @@ services:
       PORT: 3001
       NODE_ENV: development
       MONGO_URI: mongodb://mongodb:27017/
+      WALES_API_BASE_URL: http://mock-wales-permit-api:3002
     networks:
       - cdp-tenant
     volumes:
       - ./src:/home/node/src
       - ./package.json:/home/node/package.json
 
-################################################################################
+  ################################################################################
 
 volumes:
   mongodb-data:

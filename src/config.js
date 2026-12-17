@@ -126,6 +126,20 @@ export const config = convict({
       default: 'x-cdp-request-id',
       env: 'TRACING_HEADER'
     }
+  },
+  walesApi: {
+    baseUrl: {
+      doc: 'Base URL for the Welsh waste permit API',
+      format: String,
+      default: 'https://placeholder.example.com',
+      env: 'WALES_API_BASE_URL'
+    },
+    permitListPath: {
+      doc: 'Path for the Welsh waste permit list endpoint',
+      format: String,
+      default: '/permit',
+      env: 'WALES_API_PERMIT_LIST_PATH'
+    }
   }
 })
 
