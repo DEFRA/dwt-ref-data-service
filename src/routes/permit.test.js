@@ -1,5 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
+import { fakeWalesPermit } from '#/mock-wales-permit-api/fake-permits.js'
+
 vi.mock('#/services/fetch-wales-permit-list.js', () => ({
   fetchWalesPermitList: vi.fn()
 }))
@@ -45,6 +47,37 @@ describe('GET /permit/{permitId}', () => {
     expect(h.response).toHaveBeenCalledWith()
     expect(response.code).toHaveBeenCalledWith(204)
     expect(result).toBe(response)
+  })
+
+  it('logs a redacted version of the first permit without sensitive data', async () => {
+    fetchWalesPermitList.mockResolvedValue([fakeWalesPermit])
+    const response = { code: vi.fn() }
+    response.code.mockReturnValue(response)
+    const h = { response: vi.fn(() => response) }
+
+    await permit.handler(
+      {
+        params: { permitId: fakeWalesPermit.permitNumber }
+      },
+      h
+    )
+
+    const expectedRedactedPermit = {
+      issuingAuthority: 'wales',
+      permitNumber: fakeWalesPermit.permitNumber,
+      issuedDate: fakeWalesPermit.issuedDate,
+      permitType: fakeWalesPermit.permitType,
+      wasteActivities: fakeWalesPermit.wasteActivities
+    }
+    expect(logger.info).toHaveBeenCalledWith(
+      `internal format of first permit included ${JSON.stringify(expectedRedactedPermit)}`
+    )
+
+    const loggedMessage = logger.info.mock.calls.at(-1)[0]
+    expect(loggedMessage).not.toContain(fakeWalesPermit.operator.name)
+    expect(loggedMessage).not.toContain(fakeWalesPermit.operator.email)
+    expect(loggedMessage).not.toContain(fakeWalesPermit.operator.telephone)
+    expect(loggedMessage).not.toContain(fakeWalesPermit.siteAddress.postcode)
   })
 
   it('validates the permitId parameter is provided', () => {
