@@ -5,6 +5,10 @@ import {
   wastePermitsCollectionName,
   wastePermitTtlSeconds
 } from '#/services/save-waste-permits.js'
+import {
+  permitCacheMissesCollectionName,
+  permitCacheMissTtlSeconds
+} from '#/services/save-permit-cache-miss.js'
 
 describe('#mongoDb', () => {
   let server
@@ -49,6 +53,26 @@ describe('#mongoDb', () => {
           expireAfterSeconds: wastePermitTtlSeconds
         })
       )
+    })
+
+    test('MongoDb should have permit cache miss indexes', async () => {
+      const indexes = await server.db
+        .collection(permitCacheMissesCollectionName)
+        .indexes()
+
+      expect(indexes).toContainEqual(
+        expect.objectContaining({
+          key: { permitNumber: 1 },
+          unique: true
+        })
+      )
+      expect(indexes).toContainEqual(
+        expect.objectContaining({
+          key: { createdAt: 1 },
+          expireAfterSeconds: permitCacheMissTtlSeconds
+        })
+      )
+      expect(permitCacheMissTtlSeconds).toBe(wastePermitTtlSeconds)
     })
   })
 

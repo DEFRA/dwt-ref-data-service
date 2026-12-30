@@ -5,6 +5,10 @@ import {
   wastePermitsCollectionName,
   wastePermitTtlSeconds
 } from '#/services/save-waste-permits.js'
+import {
+  permitCacheMissesCollectionName,
+  permitCacheMissTtlSeconds
+} from '#/services/save-permit-cache-miss.js'
 
 export const mongoDb = {
   plugin: {
@@ -54,5 +58,15 @@ async function createIndexes(db) {
   await wastePermits.createIndex(
     { createdAt: 1 },
     { name: 'createdAt_ttl', expireAfterSeconds: wastePermitTtlSeconds }
+  )
+
+  const permitCacheMisses = db.collection(permitCacheMissesCollectionName)
+  await permitCacheMisses.createIndex(
+    { permitNumber: 1 },
+    { name: 'permitNumber_unique', unique: true }
+  )
+  await permitCacheMisses.createIndex(
+    { createdAt: 1 },
+    { name: 'createdAt_ttl', expireAfterSeconds: permitCacheMissTtlSeconds }
   )
 }
