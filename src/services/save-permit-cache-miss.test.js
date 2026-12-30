@@ -2,6 +2,7 @@ import { MongoClient } from 'mongodb'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import {
+  deletePermitCacheMiss,
   isPermitCacheMiss,
   permitCacheMissesCollectionName,
   recordPermitCacheMiss
@@ -51,5 +52,22 @@ describe('recordPermitCacheMiss', () => {
 
     await expect(isPermitCacheMiss('PERMIT-001', db)).resolves.toBe(true)
     await expect(isPermitCacheMiss('PERMIT-002', db)).resolves.toBe(false)
+  })
+
+  it('deletes a recorded cache miss for a permit number', async () => {
+    await recordPermitCacheMiss('PERMIT-001', db)
+    await recordPermitCacheMiss('PERMIT-002', db)
+
+    const result = await deletePermitCacheMiss('PERMIT-001', db)
+
+    expect(result.deletedCount).toBe(1)
+    await expect(isPermitCacheMiss('PERMIT-001', db)).resolves.toBe(false)
+    await expect(isPermitCacheMiss('PERMIT-002', db)).resolves.toBe(true)
+  })
+
+  it('does nothing when deleting a cache miss that does not exist', async () => {
+    const result = await deletePermitCacheMiss('PERMIT-001', db)
+
+    expect(result.deletedCount).toBe(0)
   })
 })

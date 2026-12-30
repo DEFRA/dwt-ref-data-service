@@ -7,6 +7,7 @@ import {
   saveWastePermits
 } from '#/services/save-waste-permits.js'
 import {
+  deletePermitCacheMiss,
   isPermitCacheMiss,
   recordPermitCacheMiss
 } from '#/services/save-permit-cache-miss.js'
@@ -31,15 +32,16 @@ export const permit = {
 
     logger.info({ permitId }, `Fetching permit ${permitId}`)
 
+    const cachedPermit = await getWastePermit(permitId, db)
+    if (cachedPermit) {
+      await deletePermitCacheMiss(permitId, db)
+      logger.info({ permitId }, `Returning cached permit ${permitId}`)
+      return h.response(cachedPermit).code(statusCodes.OK)
+    }
+
     if (await isPermitCacheMiss(permitId, db)) {
       logger.info({ permitId }, `Permit ${permitId} was previously not found`)
       return h.response().code(statusCodes.NOT_FOUND)
-    }
-
-    const cachedPermit = await getWastePermit(permitId, db)
-    if (cachedPermit) {
-      logger.info({ permitId }, `Returning cached permit ${permitId}`)
-      return h.response(cachedPermit).code(statusCodes.OK)
     }
 
     const walesPermitList = await fetchWalesPermitList()
@@ -50,6 +52,7 @@ export const permit = {
 
     const fetchedPermit = await getWastePermit(permitId, db)
     if (fetchedPermit) {
+      await deletePermitCacheMiss(permitId, db)
       logger.info({ permitId }, `Returning fetched permit ${permitId}`)
       return h.response(fetchedPermit).code(statusCodes.OK)
     }

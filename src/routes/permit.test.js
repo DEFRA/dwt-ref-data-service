@@ -12,6 +12,7 @@ vi.mock('#/services/save-waste-permits.js', () => ({
 }))
 
 vi.mock('#/services/save-permit-cache-miss.js', () => ({
+  deletePermitCacheMiss: vi.fn(),
   isPermitCacheMiss: vi.fn(),
   recordPermitCacheMiss: vi.fn()
 }))
@@ -27,7 +28,7 @@ const { fetchWalesPermitList } =
   await import('#/services/fetch-wales-permit-list.js')
 const { getWastePermit, saveWastePermits } =
   await import('#/services/save-waste-permits.js')
-const { isPermitCacheMiss, recordPermitCacheMiss } =
+const { deletePermitCacheMiss, isPermitCacheMiss, recordPermitCacheMiss } =
   await import('#/services/save-permit-cache-miss.js')
 const { createLogger } = await import('#/common/helpers/logging/logger.js')
 const logger = createLogger.mock.results[0].value
@@ -46,6 +47,7 @@ describe('GET /permit/{permitId}', () => {
     fetchWalesPermitList.mockResolvedValue([])
     saveWastePermits.mockResolvedValue(undefined)
     recordPermitCacheMiss.mockResolvedValue(undefined)
+    deletePermitCacheMiss.mockResolvedValue({ deletedCount: 0 })
   })
 
   it('returns 404 when the permit is in the cache miss collection', async () => {
@@ -67,17 +69,18 @@ describe('GET /permit/{permitId}', () => {
       { permitId: 'PERMIT-001' },
       'Fetching permit PERMIT-001'
     )
+    expect(getWastePermit).toHaveBeenCalledWith('PERMIT-001', db)
     expect(isPermitCacheMiss).toHaveBeenCalledWith('PERMIT-001', db)
-    expect(getWastePermit).not.toHaveBeenCalled()
     expect(fetchWalesPermitList).not.toHaveBeenCalled()
     expect(saveWastePermits).not.toHaveBeenCalled()
     expect(recordPermitCacheMiss).not.toHaveBeenCalled()
+    expect(deletePermitCacheMiss).not.toHaveBeenCalled()
     expect(h.response).toHaveBeenCalledWith()
     expect(response.code).toHaveBeenCalledWith(404)
     expect(result).toBe(response)
   })
 
-  it('returns the cached permit when it is in the internal permit cache', async () => {
+  it('returns the cached permit and deletes any cache miss when it is in the internal permit cache', async () => {
     const db = {}
     const createdAt = new Date('2026-01-01T00:00:00.000Z')
     const cachedPermit = {
@@ -86,6 +89,7 @@ describe('GET /permit/{permitId}', () => {
       createdAt
     }
     getWastePermit.mockResolvedValue(cachedPermit)
+    isPermitCacheMiss.mockResolvedValue(true)
     const { h, response } = createResponse()
 
     const result = await permit.handler(
@@ -96,11 +100,12 @@ describe('GET /permit/{permitId}', () => {
       h
     )
 
-    expect(isPermitCacheMiss).toHaveBeenCalledWith(
+    expect(getWastePermit).toHaveBeenCalledWith(cachedPermit.permitNumber, db)
+    expect(deletePermitCacheMiss).toHaveBeenCalledWith(
       cachedPermit.permitNumber,
       db
     )
-    expect(getWastePermit).toHaveBeenCalledWith(cachedPermit.permitNumber, db)
+    expect(isPermitCacheMiss).not.toHaveBeenCalled()
     expect(fetchWalesPermitList).not.toHaveBeenCalled()
     expect(saveWastePermits).not.toHaveBeenCalled()
     expect(recordPermitCacheMiss).not.toHaveBeenCalled()
@@ -145,6 +150,10 @@ describe('GET /permit/{permitId}', () => {
       db
     )
     expect(recordPermitCacheMiss).not.toHaveBeenCalled()
+    expect(deletePermitCacheMiss).toHaveBeenCalledWith(
+      fakeWalesPermit.permitNumber,
+      db
+    )
     expect(h.response).toHaveBeenCalledWith(returnedPermit)
     expect(response.code).toHaveBeenCalledWith(200)
     expect(result).toBe(response)
@@ -174,6 +183,7 @@ describe('GET /permit/{permitId}', () => {
       db
     )
     expect(recordPermitCacheMiss).toHaveBeenCalledWith(permitId, db)
+    expect(deletePermitCacheMiss).not.toHaveBeenCalled()
     expect(h.response).toHaveBeenCalledWith()
     expect(response.code).toHaveBeenCalledWith(404)
     expect(result).toBe(response)

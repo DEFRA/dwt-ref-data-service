@@ -41,3 +41,22 @@ export async function isPermitCacheMiss(permitNumber, db) {
 
   return cacheMiss !== null
 }
+
+/**
+ * Deletes a recorded cache miss for a permit number, if one exists.
+ *
+ * @param {string} permitNumber The permit number to remove from the cache misses
+ * @param {import('mongodb').Db} db The MongoDb database
+ * @returns {Promise<import('mongodb').DeleteResult>} The delete result
+ */
+export async function deletePermitCacheMiss(permitNumber, db) {
+  const result = await db
+    .collection(permitCacheMissesCollectionName)
+    .deleteOne({ permitNumber })
+
+  if (result.deletedCount > 0) {
+    logger.info(`Deleted cache miss for permit ${permitNumber}`)
+  }
+
+  return result
+}
