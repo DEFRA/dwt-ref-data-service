@@ -63,7 +63,7 @@ describe('GET /permit/{permitId}', () => {
     )
 
     const expectedRedactedPermit = {
-      issuingAuthority: 'wales',
+      source: 'natural_resources_wales_api',
       permitNumber: fakeWalesPermit.permitNumber,
       issuedDate: fakeWalesPermit.issuedDate,
       permitType: fakeWalesPermit.permitType,

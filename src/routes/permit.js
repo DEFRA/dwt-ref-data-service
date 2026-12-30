@@ -27,7 +27,7 @@ export const permit = {
     if (firstWelshPermit !== undefined) {
       const transformedPermit = transformWalesPermit(firstWelshPermit)
       const redactedPermit = {
-        issuingAuthority: transformedPermit.issuingAuthority,
+        source: transformedPermit.source,
         permitNumber: transformedPermit.permitNumber,
         issuedDate: transformedPermit.issuedDate,
         permitType: transformedPermit.permitType,

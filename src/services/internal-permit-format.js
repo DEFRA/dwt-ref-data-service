@@ -29,12 +29,12 @@ import Joi from 'joi'
  */
 
 /**
- * @typedef {'wales' | 'other'} IssuingAuthority
+ * @typedef {'natural_resources_wales_api' | 'other'} Source
  */
 
 /**
  * @typedef {object} WastePermit
- * @property {IssuingAuthority} issuingAuthority
+ * @property {Source} source
  * @property {string} permitNumber
  * @property {string} issuedDate
  * @property {string} permitStatus
@@ -79,7 +79,7 @@ export const wasteOperatorSchema = Joi.object({
 
 /** @type {import('joi').ObjectSchema<WastePermit>} */
 export const wastePermitSchema = Joi.object({
-  issuingAuthority: Joi.string().valid('wales', 'other').required(),
+  source: Joi.string().valid('natural_resources_wales_api', 'other').required(),
   permitNumber: Joi.string().required(),
   issuedDate: Joi.string().required(),
   permitStatus: Joi.string().required(),
@@ -103,5 +103,5 @@ export const wastePermitSchema = Joi.object({
  * @returns {WastePermit} The internal waste permit
  */
 export function transformWalesPermit(permit) {
-  return { ...permit, issuingAuthority: 'wales' }
+  return { ...permit, source: 'natural_resources_wales_api' }
 }

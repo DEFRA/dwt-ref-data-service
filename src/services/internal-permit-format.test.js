@@ -13,7 +13,7 @@ describe('transformWalesPermit', () => {
 
     expect(result).toStrictEqual({
       ...fakeWalesPermit,
-      issuingAuthority: 'wales'
+      source: 'natural_resources_wales_api'
     })
     expect(wastePermitSchema.validate(result).error).toBeUndefined()
   })
