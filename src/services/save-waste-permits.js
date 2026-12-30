@@ -35,3 +35,16 @@ export async function saveWastePermits(permits, db) {
   logger.info(`Saved ${permits.length} waste permit(s) to MongoDb`)
   return result
 }
+
+/**
+ * Gets a waste permit from MongoDb by its permit number.
+ *
+ * @param {string} permitNumber The permit number to look up
+ * @param {import('mongodb').Db} db The MongoDb database
+ * @returns {Promise<import('./internal-permit-format.js').WastePermit | null>} The permit, or null if not found
+ */
+export async function getWastePermit(permitNumber, db) {
+  return db
+    .collection(wastePermitsCollectionName)
+    .findOne({ permitNumber }, { projection: { _id: 0, createdAt: 0 } })
+}

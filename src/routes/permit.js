@@ -2,7 +2,14 @@ import Joi from 'joi'
 
 import { createLogger } from '#/common/helpers/logging/logger.js'
 import { fetchWalesPermitList } from '#/services/fetch-wales-permit-list.js'
-import { saveWastePermits } from '#/services/save-waste-permits.js'
+import {
+  getWastePermit,
+  saveWastePermits
+} from '#/services/save-waste-permits.js'
+import {
+  isPermitCacheMiss,
+  recordPermitCacheMiss
+} from '#/services/save-permit-cache-miss.js'
 import { transformWalesPermit } from '../services/internal-permit-format.js'
 import { statusCodes } from '../common/helpers/constants.js'
 
@@ -20,31 +27,35 @@ export const permit = {
   },
   handler: async (request, h) => {
     const { permitId } = request.params
+    const { db } = request
 
     logger.info({ permitId }, `Fetching permit ${permitId}`)
+
+    if (await isPermitCacheMiss(permitId, db)) {
+      logger.info({ permitId }, `Permit ${permitId} was previously not found`)
+      return h.response().code(statusCodes.NOT_FOUND)
+    }
+
+    const cachedPermit = await getWastePermit(permitId, db)
+    if (cachedPermit) {
+      logger.info({ permitId }, `Returning cached permit ${permitId}`)
+      return h.response(cachedPermit).code(statusCodes.OK)
+    }
 
     const walesPermitList = await fetchWalesPermitList()
     const transformedWalesPermitList = walesPermitList.map((p) =>
       transformWalesPermit(p)
     )
-    await saveWastePermits(transformedWalesPermitList, request.db)
-    const firstWelshPermit = walesPermitList[0]
-    if (firstWelshPermit !== undefined) {
-      const transformedPermit = transformWalesPermit(firstWelshPermit)
-      const redactedPermit = {
-        source: transformedPermit.source,
-        permitNumber: transformedPermit.permitNumber,
-        issuedDate: transformedPermit.issuedDate,
-        permitType: transformedPermit.permitType,
-        wasteActivities: transformedPermit.wasteActivities
-      }
-      logger.info(
-        `internal format of first permit included ${JSON.stringify(redactedPermit)}`
-      )
+    await saveWastePermits(transformedWalesPermitList, db)
+
+    const fetchedPermit = await getWastePermit(permitId, db)
+    if (fetchedPermit) {
+      logger.info({ permitId }, `Returning fetched permit ${permitId}`)
+      return h.response(fetchedPermit).code(statusCodes.OK)
     }
 
-    // Currently returns no data as permit internal format, permit storage, and endpoint auth are not implemented
-    // TODO: return the given permit from mongo collection
-    return h.response().code(statusCodes.NO_CONTENT)
+    await recordPermitCacheMiss(permitId, db)
+    logger.info({ permitId }, `Permit ${permitId} not found`)
+    return h.response().code(statusCodes.NOT_FOUND)
   }
 }

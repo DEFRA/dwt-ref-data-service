@@ -2,6 +2,7 @@ import { MongoClient } from 'mongodb'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import {
+  isPermitCacheMiss,
   permitCacheMissesCollectionName,
   recordPermitCacheMiss
 } from './save-permit-cache-miss.js'
@@ -41,5 +42,14 @@ describe('recordPermitCacheMiss', () => {
     await recordPermitCacheMiss('PERMIT-001', db)
 
     expect(await collection.countDocuments()).toBe(1)
+  })
+
+  it('checks whether a permit number is recorded as a cache miss', async () => {
+    await expect(isPermitCacheMiss('PERMIT-001', db)).resolves.toBe(false)
+
+    await recordPermitCacheMiss('PERMIT-001', db)
+
+    await expect(isPermitCacheMiss('PERMIT-001', db)).resolves.toBe(true)
+    await expect(isPermitCacheMiss('PERMIT-002', db)).resolves.toBe(false)
   })
 })

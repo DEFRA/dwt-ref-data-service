@@ -5,6 +5,7 @@ import { fakeWalesPermit } from '#/mock-wales-permit-api/fake-permits.js'
 
 import { transformWalesPermit } from './internal-permit-format.js'
 import {
+  getWastePermit,
   saveWastePermits,
   wastePermitsCollectionName
 } from './save-waste-permits.js'
@@ -58,5 +59,15 @@ describe('saveWastePermits', () => {
   it('does nothing when there are no permits to save', async () => {
     await expect(saveWastePermits([], db)).resolves.toBeUndefined()
     expect(await collection.countDocuments()).toBe(0)
+  })
+
+  it('gets a saved permit without storage metadata', async () => {
+    const permit = transformWalesPermit(fakeWalesPermit)
+    await saveWastePermits([permit], db)
+
+    await expect(
+      getWastePermit(permit.permitNumber, db)
+    ).resolves.toStrictEqual(permit)
+    await expect(getWastePermit('MISSING-PERMIT', db)).resolves.toBeNull()
   })
 })
