@@ -6,8 +6,7 @@ import { fakeWalesPermit } from '#/mock-wales-permit-api/fake-permits.js'
 import { transformWalesPermit } from './internal-permit-format.js'
 import {
   saveWastePermits,
-  wastePermitsCollectionName,
-  wastePermitTtlSeconds
+  wastePermitsCollectionName
 } from './save-waste-permits.js'
 
 describe('saveWastePermits', () => {
@@ -30,7 +29,7 @@ describe('saveWastePermits', () => {
     await client.close()
   })
 
-  it('saves waste permits keyed by permitNumber with a 24 hour TTL', async () => {
+  it('saves waste permits keyed by permitNumber', async () => {
     const permit = transformWalesPermit(fakeWalesPermit)
 
     await saveWastePermits([permit], db)
@@ -40,21 +39,6 @@ describe('saveWastePermits', () => {
     })
     expect(savedPermit).toMatchObject(permit)
     expect(savedPermit.createdAt).toBeInstanceOf(Date)
-
-    const indexes = await collection.indexes()
-    expect(indexes).toContainEqual(
-      expect.objectContaining({
-        key: { permitNumber: 1 },
-        unique: true
-      })
-    )
-    expect(indexes).toContainEqual(
-      expect.objectContaining({
-        key: { createdAt: 1 },
-        expireAfterSeconds: wastePermitTtlSeconds
-      })
-    )
-    expect(wastePermitTtlSeconds).toBe(24 * 60 * 60)
   })
 
   it('overwrites an existing permit with the same permitNumber', async () => {

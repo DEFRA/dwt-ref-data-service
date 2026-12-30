@@ -21,15 +21,6 @@ export async function saveWastePermits(permits, db) {
 
   const collection = db.collection(wastePermitsCollectionName)
 
-  await collection.createIndex(
-    { permitNumber: 1 },
-    { name: 'permitNumber_unique', unique: true }
-  )
-  await collection.createIndex(
-    { createdAt: 1 },
-    { name: 'createdAt_ttl', expireAfterSeconds: wastePermitTtlSeconds }
-  )
-
   const createdAt = new Date()
   const result = await collection.bulkWrite(
     permits.map((permit) => ({

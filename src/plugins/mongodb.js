@@ -1,6 +1,11 @@
 import { MongoClient } from 'mongodb'
 import { LockManager } from 'mongo-locks'
 
+import {
+  wastePermitsCollectionName,
+  wastePermitTtlSeconds
+} from '#/services/save-waste-permits.js'
+
 export const mongoDb = {
   plugin: {
     name: 'mongodb',
@@ -41,6 +46,13 @@ export const mongoDb = {
 async function createIndexes(db) {
   await db.collection('mongo-locks').createIndex({ id: 1 })
 
-  // Example of how to create a mongodb index. Remove as required
-  await db.collection('example-data').createIndex({ id: 1 })
+  const wastePermits = db.collection(wastePermitsCollectionName)
+  await wastePermits.createIndex(
+    { permitNumber: 1 },
+    { name: 'permitNumber_unique', unique: true }
+  )
+  await wastePermits.createIndex(
+    { createdAt: 1 },
+    { name: 'createdAt_ttl', expireAfterSeconds: wastePermitTtlSeconds }
+  )
 }

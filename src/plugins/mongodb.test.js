@@ -1,6 +1,11 @@
 import { Db, MongoClient } from 'mongodb'
 import { LockManager } from 'mongo-locks'
 
+import {
+  wastePermitsCollectionName,
+  wastePermitTtlSeconds
+} from '#/services/save-waste-permits.js'
+
 describe('#mongoDb', () => {
   let server
 
@@ -25,6 +30,25 @@ describe('#mongoDb', () => {
 
     test('MongoDb should have expected namespace', () => {
       expect(server.db.namespace).toBe('dwt-ref-data-service')
+    })
+
+    test('MongoDb should have waste permit indexes', async () => {
+      const indexes = await server.db
+        .collection(wastePermitsCollectionName)
+        .indexes()
+
+      expect(indexes).toContainEqual(
+        expect.objectContaining({
+          key: { permitNumber: 1 },
+          unique: true
+        })
+      )
+      expect(indexes).toContainEqual(
+        expect.objectContaining({
+          key: { createdAt: 1 },
+          expireAfterSeconds: wastePermitTtlSeconds
+        })
+      )
     })
   })
 
