@@ -61,13 +61,20 @@ describe('saveWastePermits', () => {
     expect(await collection.countDocuments()).toBe(0)
   })
 
-  it('gets a saved permit without storage metadata', async () => {
+  it('gets a saved permit including the createdAt stored in MongoDb', async () => {
     const permit = transformWalesPermit(fakeWalesPermit)
     await saveWastePermits([permit], db)
 
-    await expect(
-      getWastePermit(permit.permitNumber, db)
-    ).resolves.toStrictEqual(permit)
+    const storedPermit = await collection.findOne({
+      permitNumber: permit.permitNumber
+    })
+    const foundPermit = await getWastePermit(permit.permitNumber, db)
+
+    expect(foundPermit).toStrictEqual({
+      ...permit,
+      createdAt: storedPermit.createdAt
+    })
+    expect(foundPermit.createdAt).toBeInstanceOf(Date)
     await expect(getWastePermit('MISSING-PERMIT', db)).resolves.toBeNull()
   })
 })

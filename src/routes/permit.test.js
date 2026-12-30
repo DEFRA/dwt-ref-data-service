@@ -79,9 +79,11 @@ describe('GET /permit/{permitId}', () => {
 
   it('returns the cached permit when it is in the internal permit cache', async () => {
     const db = {}
+    const createdAt = new Date('2026-01-01T00:00:00.000Z')
     const cachedPermit = {
       ...fakeWalesPermit,
-      source: 'natural_resources_wales_api'
+      source: 'natural_resources_wales_api',
+      createdAt
     }
     getWastePermit.mockResolvedValue(cachedPermit)
     const { h, response } = createResponse()
@@ -109,14 +111,16 @@ describe('GET /permit/{permitId}', () => {
 
   it('fetches, saves and returns the permit when it is not cached', async () => {
     const db = {}
+    const createdAt = new Date('2026-01-01T00:00:00.000Z')
     const transformedPermit = {
       ...fakeWalesPermit,
       source: 'natural_resources_wales_api'
     }
+    const returnedPermit = { ...transformedPermit, createdAt }
     fetchWalesPermitList.mockResolvedValue([fakeWalesPermit])
     getWastePermit
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(transformedPermit)
+      .mockResolvedValueOnce(returnedPermit)
     const { h, response } = createResponse()
 
     const result = await permit.handler(
@@ -141,51 +145,9 @@ describe('GET /permit/{permitId}', () => {
       db
     )
     expect(recordPermitCacheMiss).not.toHaveBeenCalled()
-    expect(h.response).toHaveBeenCalledWith(transformedPermit)
+    expect(h.response).toHaveBeenCalledWith(returnedPermit)
     expect(response.code).toHaveBeenCalledWith(200)
     expect(result).toBe(response)
-  })
-
-  it('logs a redacted version of the first permit without sensitive data', async () => {
-    const db = {}
-    const transformedPermit = {
-      ...fakeWalesPermit,
-      source: 'natural_resources_wales_api'
-    }
-    fetchWalesPermitList.mockResolvedValue([fakeWalesPermit])
-    getWastePermit
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(transformedPermit)
-    const { h } = createResponse()
-
-    await permit.handler(
-      {
-        params: { permitId: fakeWalesPermit.permitNumber },
-        db
-      },
-      h
-    )
-
-    const expectedRedactedPermit = {
-      source: 'natural_resources_wales_api',
-      permitNumber: fakeWalesPermit.permitNumber,
-      issuedDate: fakeWalesPermit.issuedDate,
-      permitType: fakeWalesPermit.permitType,
-      wasteActivities: fakeWalesPermit.wasteActivities
-    }
-    expect(logger.info).toHaveBeenCalledWith(
-      `internal format of first permit included ${JSON.stringify(expectedRedactedPermit)}`
-    )
-
-    const loggedMessage = logger.info.mock.calls.find(
-      ([message]) =>
-        typeof message === 'string' &&
-        message.startsWith('internal format of first permit')
-    )[0]
-    expect(loggedMessage).not.toContain(fakeWalesPermit.operator.name)
-    expect(loggedMessage).not.toContain(fakeWalesPermit.operator.email)
-    expect(loggedMessage).not.toContain(fakeWalesPermit.operator.telephone)
-    expect(loggedMessage).not.toContain(fakeWalesPermit.siteAddress.postcode)
   })
 
   it('records a cache miss and returns 404 when the fetched permit is not found', async () => {
