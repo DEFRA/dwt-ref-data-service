@@ -6,6 +6,10 @@ vi.mock('#/services/fetch-wales-permit-list.js', () => ({
   fetchWalesPermitList: vi.fn()
 }))
 
+vi.mock('#/services/save-waste-permits.js', () => ({
+  saveWastePermits: vi.fn()
+}))
+
 vi.mock('#/common/helpers/logging/logger.js', () => ({
   createLogger: vi.fn(() => ({
     info: vi.fn()
@@ -15,6 +19,7 @@ vi.mock('#/common/helpers/logging/logger.js', () => ({
 const { permit } = await import('./permit.js')
 const { fetchWalesPermitList } =
   await import('#/services/fetch-wales-permit-list.js')
+const { saveWastePermits } = await import('#/services/save-waste-permits.js')
 const { createLogger } = await import('#/common/helpers/logging/logger.js')
 const logger = createLogger.mock.results[0].value
 
@@ -26,13 +31,15 @@ describe('GET /permit/{permitId}', () => {
   it('logs the permit id, fetches the permit list and returns 204 No Content', async () => {
     const permits = [{ permitNumber: 'PERMIT-001' }]
     fetchWalesPermitList.mockResolvedValue(permits)
+    const db = {}
     const response = { code: vi.fn() }
     response.code.mockReturnValue(response)
     const h = { response: vi.fn(() => response) }
 
     const result = await permit.handler(
       {
-        params: { permitId: 'PERMIT-001' }
+        params: { permitId: 'PERMIT-001' },
+        db
       },
       h
     )
@@ -44,6 +51,15 @@ describe('GET /permit/{permitId}', () => {
       'Fetching permit PERMIT-001'
     )
     expect(fetchWalesPermitList).toHaveBeenCalledOnce()
+    expect(saveWastePermits).toHaveBeenCalledWith(
+      [
+        {
+          permitNumber: 'PERMIT-001',
+          source: 'natural_resources_wales_api'
+        }
+      ],
+      db
+    )
     expect(h.response).toHaveBeenCalledWith()
     expect(response.code).toHaveBeenCalledWith(204)
     expect(result).toBe(response)
@@ -57,7 +73,8 @@ describe('GET /permit/{permitId}', () => {
 
     await permit.handler(
       {
-        params: { permitId: fakeWalesPermit.permitNumber }
+        params: { permitId: fakeWalesPermit.permitNumber },
+        db: {}
       },
       h
     )

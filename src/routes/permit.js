@@ -2,6 +2,7 @@ import Joi from 'joi'
 
 import { createLogger } from '#/common/helpers/logging/logger.js'
 import { fetchWalesPermitList } from '#/services/fetch-wales-permit-list.js'
+import { saveWastePermits } from '#/services/save-waste-permits.js'
 import { transformWalesPermit } from '../services/internal-permit-format.js'
 import { statusCodes } from '../common/helpers/constants.js'
 
@@ -23,6 +24,10 @@ export const permit = {
     logger.info({ permitId }, `Fetching permit ${permitId}`)
 
     const walesPermitList = await fetchWalesPermitList()
+    const transformedWalesPermitList = walesPermitList.map((p) =>
+      transformWalesPermit(p)
+    )
+    await saveWastePermits(transformedWalesPermitList, request.db)
     const firstWelshPermit = walesPermitList[0]
     if (firstWelshPermit !== undefined) {
       const transformedPermit = transformWalesPermit(firstWelshPermit)
