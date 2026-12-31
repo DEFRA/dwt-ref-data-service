@@ -45,10 +45,18 @@ export async function saveWastePermits(permits, db) {
  *
  * @param {string} permitNumber The permit number to look up
  * @param {import('mongodb').Db} db The MongoDb database
- * @returns {Promise<(import('./internal-permit-format.js').WastePermit & { createdAt: Date }) | null>} The permit, or null if not found
+ * @returns {Promise<(import('./internal-permit-format.js').WastePermit & { fetchedAt: Date }) | null>} The permit, or null if not found
  */
 export async function getWastePermit(permitNumber, db) {
-  return db
+  const permit = await db
     .collection(wastePermitsCollectionName)
     .findOne({ permitNumber }, { projection: { _id: 0 } })
+  if (permit === null) {
+    return null
+  }
+  const { createdAt: _, ...permitWithFetchedAt } = {
+    ...permit,
+    fetchedAt: permit.createdAt
+  }
+  return permitWithFetchedAt
 }

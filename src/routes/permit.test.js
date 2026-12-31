@@ -82,11 +82,11 @@ describe('GET /permit/{permitId}', () => {
 
   it('returns the cached permit when it is in the internal permit cache', async () => {
     const db = {}
-    const createdAt = new Date('2026-01-01T00:00:00.000Z')
+    const fetchedAt = new Date('2026-01-01T00:00:00.000Z')
     const cachedPermit = {
       ...fakeWalesPermit,
       source: 'natural_resources_wales_api',
-      createdAt
+      fetchedAt
     }
     getWastePermit.mockResolvedValue(cachedPermit)
     isPermitCacheMiss.mockResolvedValue(true)
@@ -113,12 +113,12 @@ describe('GET /permit/{permitId}', () => {
 
   it('fetches, saves and returns the permit when it is not cached', async () => {
     const db = {}
-    const createdAt = new Date('2026-01-01T00:00:00.000Z')
+    const fetchedAt = new Date('2026-01-01T00:00:00.000Z')
     const transformedPermit = {
       ...fakeWalesPermit,
       source: 'natural_resources_wales_api'
     }
-    const returnedPermit = { ...transformedPermit, createdAt }
+    const returnedPermit = { ...transformedPermit, fetchedAt }
     fetchWalesPermitList.mockResolvedValue([fakeWalesPermit])
     getWastePermit
       .mockResolvedValueOnce(null)
