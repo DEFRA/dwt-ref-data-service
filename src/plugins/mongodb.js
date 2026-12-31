@@ -1,6 +1,15 @@
 import { MongoClient } from 'mongodb'
 import { LockManager } from 'mongo-locks'
 
+import {
+  permitCacheMissesCollectionName,
+  permitCacheMissTtlSeconds,
+  wastePermitsCollectionName,
+  wastePermitTtlSeconds
+} from '#/common/helpers/constants.js'
+
+const mongoIndexOptionsConflictErrorCode = 85
+
 export const mongoDb = {
   plugin: {
     name: 'mongodb',
@@ -41,6 +50,52 @@ export const mongoDb = {
 async function createIndexes(db) {
   await db.collection('mongo-locks').createIndex({ id: 1 })
 
-  // Example of how to create a mongodb index. Remove as required
-  await db.collection('example-data').createIndex({ id: 1 })
+  const wastePermits = db.collection(wastePermitsCollectionName)
+  await wastePermits.createIndex(
+    { permitNumber: 1 },
+    { name: 'permitNumber_unique', unique: true }
+  )
+  await ensureTtlIndex(
+    db,
+    wastePermitsCollectionName,
+    { createdAt: 1 },
+    'createdAt_ttl',
+    wastePermitTtlSeconds
+  )
+
+  const permitCacheMisses = db.collection(permitCacheMissesCollectionName)
+  await permitCacheMisses.createIndex(
+    { permitNumber: 1 },
+    { name: 'permitNumber_unique', unique: true }
+  )
+  await ensureTtlIndex(
+    db,
+    permitCacheMissesCollectionName,
+    { createdAt: 1 },
+    'createdAt_ttl',
+    permitCacheMissTtlSeconds
+  )
+}
+
+async function ensureTtlIndex(
+  db,
+  collectionName,
+  keyPattern,
+  name,
+  expireAfterSeconds
+) {
+  try {
+    await db
+      .collection(collectionName)
+      .createIndex(keyPattern, { name, expireAfterSeconds })
+  } catch (error) {
+    if (error?.code !== mongoIndexOptionsConflictErrorCode) {
+      throw error
+    }
+
+    await db.command({
+      collMod: collectionName,
+      index: { keyPattern, expireAfterSeconds }
+    })
+  }
 }

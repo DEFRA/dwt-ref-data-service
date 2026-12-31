@@ -1,5 +1,6 @@
 import Hapi from '@hapi/hapi'
 
+import { basicAuth, getEnvVars } from '@defra/waste-movement-utils'
 import { secureContext } from '@defra/hapi-secure-context'
 
 import { config } from '#/config.js'
@@ -9,6 +10,7 @@ import { mongoDb } from '#/plugins/mongodb.js'
 import { failAction } from '#/common/helpers/fail-action.js'
 import { pulse } from '#/plugins/pulse.js'
 import { requestTracing } from '#/plugins/request-tracing.js'
+import { isStsAuthEnabled, stsAuth, stsStrategy } from '#/plugins/sts-auth.js'
 import { metrics } from '@defra/cdp-metrics'
 
 export async function createServer() {
@@ -55,8 +57,15 @@ export async function createServer() {
       plugin: mongoDb,
       options: config.get('mongo')
     },
+    stsAuth,
+    basicAuth(getEnvVars('ACCESS_CRED_')),
     router
   ])
+
+  // Services can also send an STS token, when it's switched on
+  server.auth.default({
+    strategies: isStsAuthEnabled() ? [stsStrategy, 'basic'] : ['basic']
+  })
 
   return server
 }

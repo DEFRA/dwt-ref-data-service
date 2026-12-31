@@ -1,9 +1,20 @@
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fakeWalesPermit } from '#/mock-wales-permit-api/fake-permits.js'
 
 vi.mock('#/services/fetch-wales-permit-list.js', () => ({
   fetchWalesPermitList: vi.fn()
+}))
+
+vi.mock('#/services/save-waste-permits.js', () => ({
+  getWastePermit: vi.fn(),
+  saveWastePermits: vi.fn()
+}))
+
+vi.mock('#/services/save-permit-cache-miss.js', () => ({
+  deletePermitCacheMiss: vi.fn(),
+  isPermitCacheMiss: vi.fn(),
+  recordPermitCacheMiss: vi.fn()
 }))
 
 vi.mock('#/common/helpers/logging/logger.js', () => ({
@@ -15,24 +26,39 @@ vi.mock('#/common/helpers/logging/logger.js', () => ({
 const { permit } = await import('./permit.js')
 const { fetchWalesPermitList } =
   await import('#/services/fetch-wales-permit-list.js')
+const { getWastePermit, saveWastePermits } =
+  await import('#/services/save-waste-permits.js')
+const { deletePermitCacheMiss, isPermitCacheMiss, recordPermitCacheMiss } =
+  await import('#/services/save-permit-cache-miss.js')
 const { createLogger } = await import('#/common/helpers/logging/logger.js')
 const logger = createLogger.mock.results[0].value
 
+function createResponse() {
+  const response = { code: vi.fn() }
+  response.code.mockReturnValue(response)
+  const h = { response: vi.fn(() => response) }
+  return { h, response }
+}
+
 describe('GET /permit/{permitId}', () => {
-  afterAll(() => {
-    vi.clearAllMocks()
+  beforeEach(() => {
+    isPermitCacheMiss.mockResolvedValue(false)
+    getWastePermit.mockResolvedValue(null)
+    fetchWalesPermitList.mockResolvedValue([])
+    saveWastePermits.mockResolvedValue(undefined)
+    recordPermitCacheMiss.mockResolvedValue(undefined)
+    deletePermitCacheMiss.mockResolvedValue({ deletedCount: 0 })
   })
 
-  it('logs the permit id, fetches the permit list and returns 204 No Content', async () => {
-    const permits = [{ permitNumber: 'PERMIT-001' }]
-    fetchWalesPermitList.mockResolvedValue(permits)
-    const response = { code: vi.fn() }
-    response.code.mockReturnValue(response)
-    const h = { response: vi.fn(() => response) }
+  it('returns 404 when the permit is in the cache miss collection', async () => {
+    const db = {}
+    isPermitCacheMiss.mockResolvedValue(true)
+    const { h, response } = createResponse()
 
     const result = await permit.handler(
       {
-        params: { permitId: 'PERMIT-001' }
+        params: { permitId: 'PERMIT-001' },
+        db
       },
       h
     )
@@ -43,41 +69,121 @@ describe('GET /permit/{permitId}', () => {
       { permitId: 'PERMIT-001' },
       'Fetching permit PERMIT-001'
     )
-    expect(fetchWalesPermitList).toHaveBeenCalledOnce()
+    expect(getWastePermit).toHaveBeenCalledWith('PERMIT-001', db)
+    expect(isPermitCacheMiss).toHaveBeenCalledWith('PERMIT-001', db)
+    expect(fetchWalesPermitList).not.toHaveBeenCalled()
+    expect(saveWastePermits).not.toHaveBeenCalled()
+    expect(recordPermitCacheMiss).not.toHaveBeenCalled()
+    expect(deletePermitCacheMiss).not.toHaveBeenCalled()
     expect(h.response).toHaveBeenCalledWith()
-    expect(response.code).toHaveBeenCalledWith(204)
+    expect(response.code).toHaveBeenCalledWith(404)
     expect(result).toBe(response)
   })
 
-  it('logs a redacted version of the first permit without sensitive data', async () => {
-    fetchWalesPermitList.mockResolvedValue([fakeWalesPermit])
-    const response = { code: vi.fn() }
-    response.code.mockReturnValue(response)
-    const h = { response: vi.fn(() => response) }
+  it('returns the cached permit when it is in the internal permit cache', async () => {
+    const db = {}
+    const fetchedAt = new Date('2026-01-01T00:00:00.000Z')
+    const cachedPermit = {
+      ...fakeWalesPermit,
+      source: 'natural_resources_wales_api',
+      fetchedAt
+    }
+    getWastePermit.mockResolvedValue(cachedPermit)
+    isPermitCacheMiss.mockResolvedValue(true)
+    const { h, response } = createResponse()
 
-    await permit.handler(
+    const result = await permit.handler(
       {
-        params: { permitId: fakeWalesPermit.permitNumber }
+        params: { permitId: cachedPermit.permitNumber },
+        db
       },
       h
     )
 
-    const expectedRedactedPermit = {
-      issuingAuthority: 'wales',
-      permitNumber: fakeWalesPermit.permitNumber,
-      issuedDate: fakeWalesPermit.issuedDate,
-      permitType: fakeWalesPermit.permitType,
-      wasteActivities: fakeWalesPermit.wasteActivities
+    expect(getWastePermit).toHaveBeenCalledWith(cachedPermit.permitNumber, db)
+    expect(deletePermitCacheMiss).not.toHaveBeenCalled()
+    expect(isPermitCacheMiss).not.toHaveBeenCalled()
+    expect(fetchWalesPermitList).not.toHaveBeenCalled()
+    expect(saveWastePermits).not.toHaveBeenCalled()
+    expect(recordPermitCacheMiss).not.toHaveBeenCalled()
+    expect(h.response).toHaveBeenCalledWith(cachedPermit)
+    expect(response.code).toHaveBeenCalledWith(200)
+    expect(result).toBe(response)
+  })
+
+  it('fetches, saves and returns the permit when it is not cached', async () => {
+    const db = {}
+    const fetchedAt = new Date('2026-01-01T00:00:00.000Z')
+    const transformedPermit = {
+      ...fakeWalesPermit,
+      source: 'natural_resources_wales_api'
     }
-    expect(logger.info).toHaveBeenCalledWith(
-      `internal format of first permit included ${JSON.stringify(expectedRedactedPermit)}`
+    const returnedPermit = { ...transformedPermit, fetchedAt }
+    fetchWalesPermitList.mockResolvedValue([fakeWalesPermit])
+    getWastePermit
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(returnedPermit)
+    const { h, response } = createResponse()
+
+    const result = await permit.handler(
+      {
+        params: { permitId: fakeWalesPermit.permitNumber },
+        db
+      },
+      h
     )
 
-    const loggedMessage = logger.info.mock.calls.at(-1)[0]
-    expect(loggedMessage).not.toContain(fakeWalesPermit.operator.name)
-    expect(loggedMessage).not.toContain(fakeWalesPermit.operator.email)
-    expect(loggedMessage).not.toContain(fakeWalesPermit.operator.telephone)
-    expect(loggedMessage).not.toContain(fakeWalesPermit.siteAddress.postcode)
+    expect(fetchWalesPermitList).toHaveBeenCalledOnce()
+    expect(saveWastePermits).toHaveBeenCalledWith([transformedPermit], db)
+    expect(getWastePermit).toHaveBeenCalledTimes(2)
+    expect(getWastePermit).toHaveBeenNthCalledWith(
+      1,
+      fakeWalesPermit.permitNumber,
+      db
+    )
+    expect(getWastePermit).toHaveBeenNthCalledWith(
+      2,
+      fakeWalesPermit.permitNumber,
+      db
+    )
+    expect(recordPermitCacheMiss).not.toHaveBeenCalled()
+    expect(deletePermitCacheMiss).toHaveBeenCalledWith(
+      fakeWalesPermit.permitNumber,
+      db
+    )
+    expect(h.response).toHaveBeenCalledWith(returnedPermit)
+    expect(response.code).toHaveBeenCalledWith(200)
+    expect(result).toBe(response)
+  })
+
+  it('records a cache miss and returns 404 when the fetched permit is not found', async () => {
+    const db = {}
+    const permitId = 'MISSING-PERMIT'
+    fetchWalesPermitList.mockResolvedValue([fakeWalesPermit])
+    const { h, response } = createResponse()
+
+    const result = await permit.handler(
+      {
+        params: { permitId },
+        db
+      },
+      h
+    )
+
+    expect(saveWastePermits).toHaveBeenCalledWith(
+      [
+        {
+          ...fakeWalesPermit,
+          source: 'natural_resources_wales_api'
+        }
+      ],
+      db
+    )
+    expect(recordPermitCacheMiss).toHaveBeenCalledWith(permitId, db)
+    expect(deletePermitCacheMiss).not.toHaveBeenCalled()
+    expect(h.response).toHaveBeenCalledWith()
+    expect(response.code).toHaveBeenCalledWith(404)
+    expect(result).toBe(response)
   })
 
   it('validates the permitId parameter is provided', () => {
