@@ -1,9 +1,12 @@
 import { createLogger } from '#/common/helpers/logging/logger.js'
+import {
+  wastePermitsCollectionName,
+  wastePermitTtlSeconds
+} from '#/common/helpers/constants.js'
 
 const logger = createLogger()
 
-export const wastePermitsCollectionName = 'waste-permits'
-export const wastePermitTtlSeconds = 24 * 60 * 60
+export { wastePermitsCollectionName, wastePermitTtlSeconds }
 
 /**
  * Saves waste permits to MongoDb, keyed by permitNumber. Existing permits with

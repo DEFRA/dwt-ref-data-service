@@ -1,11 +1,12 @@
 import { createLogger } from '#/common/helpers/logging/logger.js'
-
-import { wastePermitTtlSeconds } from './save-waste-permits.js'
+import {
+  permitCacheMissesCollectionName,
+  permitCacheMissTtlSeconds
+} from '#/common/helpers/constants.js'
 
 const logger = createLogger()
 
-export const permitCacheMissesCollectionName = 'waste-permit-cache-misses'
-export const permitCacheMissTtlSeconds = wastePermitTtlSeconds
+export { permitCacheMissesCollectionName, permitCacheMissTtlSeconds }
 
 /**
  * Records a cache miss for a permit number. Existing entries for the same

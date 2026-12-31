@@ -2,13 +2,11 @@ import { Db, MongoClient } from 'mongodb'
 import { LockManager } from 'mongo-locks'
 
 import {
+  permitCacheMissesCollectionName,
+  permitCacheMissTtlSeconds,
   wastePermitsCollectionName,
   wastePermitTtlSeconds
-} from '#/services/save-waste-permits.js'
-import {
-  permitCacheMissesCollectionName,
-  permitCacheMissTtlSeconds
-} from '#/services/save-permit-cache-miss.js'
+} from '#/common/helpers/constants.js'
 
 describe('#mongoDb', () => {
   let server

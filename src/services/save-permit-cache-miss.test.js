@@ -1,19 +1,21 @@
 import { MongoClient } from 'mongodb'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import {
-  deletePermitCacheMiss,
-  isPermitCacheMiss,
-  permitCacheMissesCollectionName,
-  recordPermitCacheMiss
-} from './save-permit-cache-miss.js'
+import { permitCacheMissesCollectionName } from '#/common/helpers/constants.js'
 
 describe('recordPermitCacheMiss', () => {
   let client
   let db
   let collection
+  let deletePermitCacheMiss
+  let isPermitCacheMiss
+  let recordPermitCacheMiss
 
   beforeAll(async () => {
+    // Dynamic import needed because the logger loads config, which needs the
+    // MONGO_URI set by vitest-mongodb
+    ;({ deletePermitCacheMiss, isPermitCacheMiss, recordPermitCacheMiss } =
+      await import('./save-permit-cache-miss.js'))
     client = await MongoClient.connect(process.env.MONGO_URI)
     db = client.db('record-permit-cache-miss-test')
     collection = db.collection(permitCacheMissesCollectionName)
