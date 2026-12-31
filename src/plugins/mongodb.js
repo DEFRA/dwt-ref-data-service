@@ -8,6 +8,8 @@ import {
   wastePermitTtlSeconds
 } from '#/common/helpers/constants.js'
 
+const mongoIndexOptionsConflictErrorCode = 85
+
 export const mongoDb = {
   plugin: {
     name: 'mongodb',
@@ -87,7 +89,7 @@ async function ensureTtlIndex(
       .collection(collectionName)
       .createIndex(keyPattern, { name, expireAfterSeconds })
   } catch (error) {
-    if (error?.code !== 85) {
+    if (error?.code !== mongoIndexOptionsConflictErrorCode) {
       throw error
     }
 
