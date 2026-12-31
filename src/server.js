@@ -1,5 +1,6 @@
 import Hapi from '@hapi/hapi'
 
+import { basicAuth, getEnvVars } from '@defra/waste-movement-utils'
 import { secureContext } from '@defra/hapi-secure-context'
 
 import { config } from '#/config.js'
@@ -57,13 +58,14 @@ export async function createServer() {
       options: config.get('mongo')
     },
     stsAuth,
+    basicAuth(getEnvVars('ACCESS_CRED_')),
     router
   ])
 
-  // Services can send an STS token, when it's switched on
-  if (isStsAuthEnabled()) {
-    server.auth.default({ strategies: [stsStrategy] })
-  }
+  // Services can also send an STS token, when it's switched on
+  server.auth.default({
+    strategies: isStsAuthEnabled() ? [stsStrategy, 'basic'] : ['basic']
+  })
 
   return server
 }
