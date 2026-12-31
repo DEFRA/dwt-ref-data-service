@@ -74,6 +74,61 @@ describe('#mongoDb', () => {
     })
   })
 
+  describe('TTL index updates', () => {
+    let firstServer
+    let restartedServer
+
+    beforeAll(async () => {
+      // Dynamic import needed due to config being updated by vitest-mongodb
+      const { createServer } = await import('#/server.js')
+
+      firstServer = await createServer()
+      await firstServer.initialize()
+
+      for (const collectionName of [
+        wastePermitsCollectionName,
+        permitCacheMissesCollectionName
+      ]) {
+        const collection = firstServer.db.collection(collectionName)
+        await collection.dropIndex('createdAt_ttl')
+        await collection.createIndex(
+          { createdAt: 1 },
+          { name: 'createdAt_ttl', expireAfterSeconds: 1 }
+        )
+      }
+
+      restartedServer = await createServer()
+      await restartedServer.initialize()
+    })
+
+    afterAll(async () => {
+      await restartedServer?.stop({ timeout: 0 })
+      await firstServer?.stop({ timeout: 0 })
+    })
+
+    test('Should update existing TTL indexes with collMod', async () => {
+      const wastePermitIndexes = await restartedServer.db
+        .collection(wastePermitsCollectionName)
+        .indexes()
+      expect(wastePermitIndexes).toContainEqual(
+        expect.objectContaining({
+          key: { createdAt: 1 },
+          expireAfterSeconds: wastePermitTtlSeconds
+        })
+      )
+
+      const permitCacheMissIndexes = await restartedServer.db
+        .collection(permitCacheMissesCollectionName)
+        .indexes()
+      expect(permitCacheMissIndexes).toContainEqual(
+        expect.objectContaining({
+          key: { createdAt: 1 },
+          expireAfterSeconds: permitCacheMissTtlSeconds
+        })
+      )
+    })
+  })
+
   describe('Shut down', () => {
     beforeAll(async () => {
       // Dynamic import needed due to config being updated by vitest-mongodb

@@ -53,9 +53,12 @@ async function createIndexes(db) {
     { permitNumber: 1 },
     { name: 'permitNumber_unique', unique: true }
   )
-  await wastePermits.createIndex(
+  await ensureTtlIndex(
+    db,
+    wastePermitsCollectionName,
     { createdAt: 1 },
-    { name: 'createdAt_ttl', expireAfterSeconds: wastePermitTtlSeconds }
+    'createdAt_ttl',
+    wastePermitTtlSeconds
   )
 
   const permitCacheMisses = db.collection(permitCacheMissesCollectionName)
@@ -63,8 +66,34 @@ async function createIndexes(db) {
     { permitNumber: 1 },
     { name: 'permitNumber_unique', unique: true }
   )
-  await permitCacheMisses.createIndex(
+  await ensureTtlIndex(
+    db,
+    permitCacheMissesCollectionName,
     { createdAt: 1 },
-    { name: 'createdAt_ttl', expireAfterSeconds: permitCacheMissTtlSeconds }
+    'createdAt_ttl',
+    permitCacheMissTtlSeconds
   )
+}
+
+async function ensureTtlIndex(
+  db,
+  collectionName,
+  keyPattern,
+  name,
+  expireAfterSeconds
+) {
+  try {
+    await db
+      .collection(collectionName)
+      .createIndex(keyPattern, { name, expireAfterSeconds })
+  } catch (error) {
+    if (error?.code !== 85) {
+      throw error
+    }
+
+    await db.command({
+      collMod: collectionName,
+      index: { keyPattern, expireAfterSeconds }
+    })
+  }
 }
