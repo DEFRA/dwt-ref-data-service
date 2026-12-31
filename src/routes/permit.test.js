@@ -80,7 +80,7 @@ describe('GET /permit/{permitId}', () => {
     expect(result).toBe(response)
   })
 
-  it('returns the cached permit and deletes any cache miss when it is in the internal permit cache', async () => {
+  it('returns the cached permit when it is in the internal permit cache', async () => {
     const db = {}
     const createdAt = new Date('2026-01-01T00:00:00.000Z')
     const cachedPermit = {
@@ -101,10 +101,7 @@ describe('GET /permit/{permitId}', () => {
     )
 
     expect(getWastePermit).toHaveBeenCalledWith(cachedPermit.permitNumber, db)
-    expect(deletePermitCacheMiss).toHaveBeenCalledWith(
-      cachedPermit.permitNumber,
-      db
-    )
+    expect(deletePermitCacheMiss).not.toHaveBeenCalled()
     expect(isPermitCacheMiss).not.toHaveBeenCalled()
     expect(fetchWalesPermitList).not.toHaveBeenCalled()
     expect(saveWastePermits).not.toHaveBeenCalled()

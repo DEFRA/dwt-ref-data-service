@@ -34,7 +34,6 @@ export const permit = {
 
     const cachedPermit = await getWastePermit(permitId, db)
     if (cachedPermit) {
-      await deletePermitCacheMiss(permitId, db)
       logger.info({ permitId }, `Returning cached permit ${permitId}`)
       return h.response(cachedPermit).code(statusCodes.OK)
     }
